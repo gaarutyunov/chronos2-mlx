@@ -1,0 +1,80 @@
+name: Model Comparison Tests
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ matrix.python-version }}
+
+    - name: Cache pip packages
+      uses: actions/cache@v3
+      with:
+        path: ~/.cache/pip
+        key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements*.txt') }}
+        restore-keys: |
+          ${{ runner.os }}-pip-
+
+    - name: Cache MLX build
+      uses: actions/cache@v3
+      with:
+        path: ../mlx
+        key: ${{ runner.os }}-mlx-${{ hashFiles('**/requirements.txt') }}
+        restore-keys: |
+          ${{ runner.os }}-mlx-
+
+    - name: Install system dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y cmake ninja-build libblas-dev liblapack-dev liblapacke-dev libopenblas-dev gfortran
+
+    - name: Build and install MLX from source
+      run: |
+        cd ..
+        if [ ! -d "mlx" ]; then
+          git clone https://github.com/ml-explore/mlx.git
+        fi
+        cd mlx
+        pip install .
+        cd ../chronos2-mlx
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install -r requirements-test.txt
+        pip install -e .
+
+    - name: Clone and install chronos-forecasting repository
+      run: |
+        cd ..
+        if [ ! -d "chronos-forecasting" ]; then
+          git clone https://github.com/amazon-science/chronos-forecasting.git
+        fi
+        cd chronos-forecasting
+        pip install torch --index-url https://download.pytorch.org/whl/cpu
+        pip install -e ".[dev]"
+
+    - name: Run component tests
+      run: |
+        pytest tests/test_components.py -v -s --tb=short
+
+    - name: Run model comparison tests
+      run: |
+        pytest tests/test_model_comparison.py -v -s --tb=short

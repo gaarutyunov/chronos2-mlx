@@ -1,0 +1,6 @@
+pytest>=7.4.0
+pytest-cov>=4.1.0
+pytest-timeout>=2.1.0
+torch>=2.0.0
+einops>=0.7.0
+transformers>=4.40.0
