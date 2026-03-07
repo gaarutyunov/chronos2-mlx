@@ -26,7 +26,7 @@ Download a Chronos-2 model from HuggingFace and convert to MLX format:
 from chronos2_mlx.convert_weights import convert_from_huggingface
 
 weights_path = convert_from_huggingface(
-    "amazon/chronos-bolt-small",
+    "amazon/chronos-2",
     output_dir="weights/",
 )
 ```
